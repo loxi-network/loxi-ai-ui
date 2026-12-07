@@ -1,0 +1,14 @@
+[package]
+name = "loxi-ai-ui-adapter"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+description = "Authorized UI projection over the approved portable Loxi AI Coordinator"
+
+[dependencies]
+loxi-ai-coordinator = { git = "https://github.com/loxi-network/loxi-ai-coordinator.git", rev = "398aa9980e9279ef1d8cb963e4d1a2d4223e4c80" }
+serde = { version = "=1.0.228", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "=1.0.149"
