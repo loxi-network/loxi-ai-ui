@@ -164,7 +164,13 @@ export class MissionClient {
       if(r.kind!=="catalogue"||r.catalogue.expiresAt<=this.clock())throw new ClientError("stale");
       this.aliasLocations=this.extendLocations([...r.catalogue.principals,...r.catalogue.profiles]);
       this.set({catalogue:r.catalogue,busy:null,error:null});
-    }catch(e){this.set({catalogue:null,config:null,busy:null,error:errorCode(e)});}
+    }catch(e){
+      // Native catalogue may revalidate the current settled mission's
+      // disclosure before allowing reconfiguration. Never retain old
+      // private results after a failed live authorization/transport.
+      if(this.state.status==="live")this.uncertain(e);
+      else this.set({catalogue:null,config:null,busy:null,error:errorCode(e)});
+    }
   }
   clearConfiguration():void {
     if(canConfigure(this.state))this.set({config:null,catalogue:null,error:null});

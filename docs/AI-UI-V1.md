@@ -1,5 +1,10 @@
 # AI UI V1 — LOXI-39
 
+This describes the original approved portable UI. For LOXI-40 D1's
+later exact B1 dependency, native composition and still-blocked browser
+HostPort, see [NATIVE-UI-D1.md](NATIVE-UI-D1.md). The original portable
+behavior and historical evidence below are preserved.
+
 ## Scope and exact references
 
 This is the presentation/consent migration, not a new inference service.

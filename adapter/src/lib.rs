@@ -8,8 +8,10 @@ use serde::Serialize;
 // Privileged integration library, never a browser API. The host still owns
 // execution, grants, persistence, identities, clocks and data authorization.
 pub use loxi_ai_coordinator as coordinator;
-pub const COORDINATOR_REV: &str = "398aa9980e9279ef1d8cb963e4d1a2d4223e4c80";
+pub const COORDINATOR_REV: &str = "78474cff0be33169c3d26cc65ca70f137dca454a";
 pub const PORT_VERSION: u8 = 1;
+#[cfg(unix)]
+pub mod native;
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]

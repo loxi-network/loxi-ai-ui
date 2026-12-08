@@ -7,8 +7,12 @@ license = "MIT"
 description = "Authorized UI projection over the approved portable Loxi AI Coordinator"
 
 [dependencies]
-loxi-ai-coordinator = { git = "https://github.com/loxi-network/loxi-ai-coordinator.git", rev = "398aa9980e9279ef1d8cb963e4d1a2d4223e4c80" }
+loxi-ai-coordinator = { git = "https://github.com/loxi-network/loxi-ai-coordinator.git", rev = "78474cff0be33169c3d26cc65ca70f137dca454a" }
 serde = { version = "=1.0.228", features = ["derive"] }
+
+[target.'cfg(unix)'.dependencies]
+loxi-ai-native-host = { git = "https://github.com/loxi-network/loxi-ai-coordinator.git", rev = "78474cff0be33169c3d26cc65ca70f137dca454a" }
+serde_json = "=1.0.149"
 
 [dev-dependencies]
 serde_json = "=1.0.149"

@@ -60,6 +60,8 @@ function ConfigurationDialog({client,state,close}:{client:MissionClient;state:Cl
   }
   const allowedChoices=catalogue?.profiles.filter(p=>draft.delegation&&
     (p.location==="remote"?draft.mode==="network":selected?.location==="local"||draft.localDelegation))??[];
+  const tooManyLocal=allowedChoices.filter(p=>p.location==="local"&&
+    (!draft.restrict||draft.profileHandles.includes(p.handle))).length>32;
   return <dialog ref={ref} className="configuration" aria-labelledby="configuration-title"
       onCancel={e=>{e.preventDefault();if(!busy)close();}}>
     <form onSubmit={submit}>
@@ -117,6 +119,7 @@ function ConfigurationDialog({client,state,close}:{client:MissionClient;state:Cl
           onChange={v=>change({localDelegation:v,profileHandles:[]})}>
           Permitir tareas a agentes locales y devolver sus resultados al Principal remoto. No publica modelos.
         </Check>}
+        {tooManyLocal&&<p className="notice" role="status">Esta configuración permite más de 32 perfiles locales por misión. Podés limitar los perfiles permitidos o desactivar la delegación; no hace falta elegir un agente específico.</p>}
         {draft.delegation&&<details className="advanced"><summary>Restricciones opcionales</summary>
           <Check checked={draft.restrict} onChange={v=>change({restrict:v,profileHandles:[]})}>Limitar perfiles secundarios</Check>
           {draft.restrict&&<div className="profiles">
@@ -137,7 +140,7 @@ function ConfigurationDialog({client,state,close}:{client:MissionClient;state:Cl
       </fieldset>
       {state.error&&<p className="notice" role="status">{errorLabel(state.error)}</p>}
       <div className="dialog-actions"><button type="button" className="quiet" disabled={busy} onClick={close}>Volver</button>
-        <button type="submit" disabled={!usable||!selected||!draft.confirmed||!selected.protocols.includes(draft.protocol)||
+        <button type="submit" disabled={tooManyLocal||!usable||!selected||!draft.confirmed||!selected.protocols.includes(draft.protocol)||
           selected.availability!=="available"||draft.mode==="network"&&!draft.networkConsent}>Confirmar selección</button></div>
     </form>
   </dialog>;
