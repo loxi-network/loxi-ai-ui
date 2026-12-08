@@ -1,6 +1,6 @@
 // UI-only projection, not AI/Core wire or a provider API. LOXI40 installs a
 // trusted host; the browser never handles grants, leases, raw IDs or credentials.
-export const COORDINATOR_REV = "398aa9980e9279ef1d8cb963e4d1a2d4223e4c80";
+export const COORDINATOR_REV = "78474cff0be33169c3d26cc65ca70f137dca454a";
 export const PORT_VERSION = 1;
 export type Mode = "local" | "network";
 export type Location = "local" | "remote";
@@ -292,6 +292,10 @@ export function configFromDraft(d:Draft,c:Catalogue,now:number):Configuration {
   const allowed=c.profiles.filter(q=>(q.location==="local"?local:d.mode==="network"&&d.delegation));
   if(d.restrict&&(!unique(d.profileHandles)||d.profileHandles.length>64||
       d.profileHandles.some(id=>!allowed.some(q=>q.handle===id))))throw new ClientError("unauthorized");
+  // Pinned MissionSpec allows at most 32 exact local choices, not 32
+  // catalogue entries. Never silently truncate the Principal's choices.
+  if(allowed.filter(q=>q.location==="local"&&(!d.restrict||d.profileHandles.includes(q.handle))).length>32)
+    throw new ClientError("limit");
   return {
     catalogue:c.handle,selection:{principal:p.handle,label:p.label,location:p.location,mode:d.mode,protocol:d.protocol},
     preferences:d.preferences,

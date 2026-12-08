@@ -150,6 +150,37 @@ test("real UI single modal, consent, selected task projection, cancellation and 
   assert.ok(!document.body.textContent.includes("Mi pedido"));
   assert.ok(!document.body.textContent.includes("no HTML"));
 });
+test("D1 R2 33 local profiles remain listed; explicit permission change, never mandatory agent",async()=>{
+  const requests=[];
+  const host={version:1,coordinator:COORDINATOR_REV,session:hostSession,exchange:async r=>{
+    requests.push(structuredClone(r));
+    const c=catalog("local");
+    c.profiles=Array.from({length:33},(_,i)=>({...c.profiles[0],handle:ui("local-"+i)}));
+    const body=r.kind==="bootstrap"?{kind:"idle"}:{kind:"catalogue",catalogue:c};
+    assert.ok(["bootstrap","catalogue"].includes(r.kind));
+    return {version:1,session:r.session,request:r.request,...body};
+  }};
+  await render(host);
+  await click(button("Configurar"));
+  const dialog=document.querySelector("dialog");
+  await click(button("Consultar opciones",dialog));
+  await change(dialog.querySelector("#principal"),local);
+  await click(checkByText("Confirmo la selección",dialog));
+  assert.ok(button("Confirmar selección",dialog).disabled);
+  assert.match(dialog.textContent,/más de 32 perfiles locales/);
+  assert.equal(requests.length,2);
+  await click(checkByText("Limitar perfiles secundarios",dialog));
+  assert.equal(dialog.querySelectorAll(".profiles input").length,33);
+  await click(checkByText("Confirmo la selección",dialog));
+  assert.equal(button("Confirmar selección",dialog).disabled,false,"empty explicit restriction allows no secondary agents");
+  await click(checkByText("Permitir delegación automática",dialog));
+  await click(checkByText("Confirmo la selección",dialog));
+  assert.equal(button("Confirmar selección",dialog).disabled,false);
+  await click(button("Confirmar selección",dialog));
+  assert.equal(document.querySelector("dialog"),null);
+  assert.equal(requests.length,2);
+  await render(null);
+});
 test.after(async()=>{
   await act(async()=>root.unmount());
   hook.deregister();dom.window.close();

@@ -424,3 +424,91 @@ test("R2 catalogue validates literal mode/boolean consent before dispatch",async
   const r=f.requests[1];assert.equal(r.kind,"catalogue");
   if(r.kind==="catalogue")assert.equal(r.networkConsent,false);
 });
+
+test("D1 R2 exact local choice limit is preflight, not a catalogue cap or mandatory agent",async()=>{
+  const many=(n:number,mixed=false):Catalogue=>{
+    const c=catalog(mixed?"network":"local");
+    c.profiles=Array.from({length:n},(_,i)=>({...c.profiles[0],handle:ui("local-"+i)}));
+    if(mixed)c.profiles.push({...catalog("network").profiles[1]});
+    return c;
+  };
+  for(const n of [32,33,64]){
+    const f=new Fixture(),c=many(n);
+    f.handlers.push(()=>({kind:"idle"}));await f.client.bootstrap();
+    f.handlers.push(()=>({kind:"catalogue",catalogue:c}));await f.client.catalogue("local",false);
+    assert.equal(f.client.snapshot().catalogue?.profiles.length,n);
+    assert.equal(f.client.configure(draft()),n<=32);
+    if(n>32){
+      assert.equal(f.client.snapshot().error,"limit");
+      await f.client.start("must not reserve");
+      assert.equal(f.requests.length,2);
+      assert.ok(f.client.configure(draft({restrict:true,profileHandles:c.profiles.slice(-32).map(p=>p.handle)})));
+      assert.deepEqual(f.client.snapshot().config?.allowedProfiles,c.profiles.slice(-32).map(p=>p.handle));
+      assert.ok(f.client.configure(draft({delegation:false})));
+      assert.deepEqual(f.client.snapshot().config?.allowedProfiles,[]);
+    }else assert.equal(f.client.snapshot().config?.allowedProfiles,null);
+  }
+  const mixed=many(32,true);
+  assert.equal(configFromDraft(draft({mode:"network",networkConsent:true}),mixed,now).allowedProfiles,null);
+  const more=many(33,true);
+  assert.throws(()=>configFromDraft(draft({mode:"network",networkConsent:true}),more,now),
+    (e:unknown)=>e instanceof ClientError&&e.code==="limit");
+  assert.equal(configFromDraft(networkDraft({localDelegation:false}),more,now).allowedProfiles,null);
+  const handles=more.profiles.slice(1).map(p=>p.handle);
+  assert.deepEqual(configFromDraft(networkDraft({restrict:true,profileHandles:handles}),more,now).allowedProfiles,handles);
+});
+
+test("D1 R2 same revision stable withholding, typed revocation, no replay and explicit history",async()=>{
+  for(const initiallyWithheld of [true,false]){
+    const f=new Fixture();await f.ready();
+    const m=await f.running({revision:8,tasks:[task({state:"completed",result:initiallyWithheld?null:"verified output"})]});
+    f.handlers.push(()=>({kind:"mission",mission:structuredClone(m)}));await f.client.refresh();
+    assert.equal(f.client.snapshot().mission?.revision,8);
+    assert.deepEqual(f.client.snapshot().mission,m);
+    f.handlers.push(()=>({kind:"error",code:"unauthorized"}));await f.client.refresh();
+    const calls=f.requests.length;
+    assert.equal(f.client.snapshot().status,"uncertain");
+    assert.equal(f.client.snapshot().error,"unauthorized");
+    assert.equal(f.client.snapshot().mission,null);
+    assert.equal(f.client.snapshot().config,null);
+    assert.ok(!JSON.stringify(f.client.snapshot()).includes("verified output"));
+    await f.client.refresh();await f.client.start("again");await f.client.cancel();await f.client.catalogue("local",false);
+    assert.equal(f.requests.length,calls);
+    f.handlers.push(()=>({kind:"mission",mission:{...m,revision:9,phase:"recovery_only",tasks:[task({state:"completed",result:null})],openEffects:0,startAllowed:false}}));
+    await f.client.restore();
+    assert.equal(f.client.snapshot().status,"history");
+    assert.equal(f.client.snapshot().mission?.revision,9);
+    assert.equal(f.client.snapshot().mission?.tasks[0].result,null);
+    assert.equal(canConfigure(f.client.snapshot()),false);
+    assert.equal(f.requests.filter(r=>r.kind==="start").length,1);
+  }
+  // The client still rejects any host attempting to encode a changed
+  // disclosure at the same Engine revision as a successful projection.
+  for(const previous of [null,"verified output"]){
+    const f=new Fixture();await f.ready();
+    const m=await f.running({revision:8,tasks:[task({state:"completed",result:previous})]});
+    f.handlers.push(()=>({kind:"mission",mission:{...m,tasks:[task({state:"completed",result:previous===null?"verified output":null})]}}));
+    await f.client.refresh();
+    assert.equal(f.client.snapshot().error,"conflict");
+    assert.equal(f.client.snapshot().mission,null);
+  }
+});
+
+test("D1 R2 live catalogue disclosure denial clears settled private result",async()=>{
+  for(const code of ["unauthorized","uncertain"] as const){
+    const f=new Fixture();await f.ready();
+    const m=await f.running({revision:8,phase:"answered",answer:"private answer",
+      tasks:[task({state:"completed",result:"verified output"})],openEffects:0,startAllowed:true});
+    assert.ok(canConfigure(f.client.snapshot()));
+    f.handlers.push(()=>({kind:"error",code}));await f.client.catalogue("local",false);
+    assert.equal(f.client.snapshot().status,"uncertain");
+    assert.equal(f.client.snapshot().mission,null);
+    assert.equal(f.client.snapshot().error,code);
+    assert.ok(!JSON.stringify(f.client.snapshot()).includes("private answer"));
+    assert.ok(!JSON.stringify(f.client.snapshot()).includes("verified output"));
+    const calls=f.requests.length;await f.client.start("again");assert.equal(f.requests.length,calls);
+    f.handlers.push(()=>({kind:"mission",mission:{...m,revision:9,phase:"recovery_only",answer:null,
+      tasks:[task({state:"completed",result:null})],startAllowed:false}}));
+    await f.client.restore();assert.equal(f.client.snapshot().status,"history");
+  }
+});

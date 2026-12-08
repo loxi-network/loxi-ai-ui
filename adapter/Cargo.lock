@@ -71,7 +71,7 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 [[package]]
 name = "loxi-ai-contracts"
 version = "1.0.0"
-source = "git+https://github.com/loxi-network/loxi-ai-coordinator.git?rev=398aa9980e9279ef1d8cb963e4d1a2d4223e4c80#398aa9980e9279ef1d8cb963e4d1a2d4223e4c80"
+source = "git+https://github.com/loxi-network/loxi-ai-coordinator.git?rev=78474cff0be33169c3d26cc65ca70f137dca454a#78474cff0be33169c3d26cc65ca70f137dca454a"
 dependencies = [
  "loxi-core",
  "sha2",
@@ -80,7 +80,7 @@ dependencies = [
 [[package]]
 name = "loxi-ai-coordinator"
 version = "1.0.0"
-source = "git+https://github.com/loxi-network/loxi-ai-coordinator.git?rev=398aa9980e9279ef1d8cb963e4d1a2d4223e4c80#398aa9980e9279ef1d8cb963e4d1a2d4223e4c80"
+source = "git+https://github.com/loxi-network/loxi-ai-coordinator.git?rev=78474cff0be33169c3d26cc65ca70f137dca454a#78474cff0be33169c3d26cc65ca70f137dca454a"
 dependencies = [
  "loxi-ai-contracts",
  "loxi-core",
@@ -89,10 +89,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "loxi-ai-native-host"
+version = "1.0.0"
+source = "git+https://github.com/loxi-network/loxi-ai-coordinator.git?rev=78474cff0be33169c3d26cc65ca70f137dca454a#78474cff0be33169c3d26cc65ca70f137dca454a"
+dependencies = [
+ "libc",
+ "loxi-ai-contracts",
+ "loxi-ai-coordinator",
+ "loxi-core",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "loxi-ai-ui-adapter"
 version = "1.0.0"
 dependencies = [
  "loxi-ai-coordinator",
+ "loxi-ai-native-host",
  "serde",
  "serde_json",
 ]
